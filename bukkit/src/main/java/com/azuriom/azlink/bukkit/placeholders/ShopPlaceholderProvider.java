@@ -5,6 +5,7 @@ import com.azuriom.azlink.common.http.client.HttpClient;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.scheduler.BukkitTask;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,15 +19,22 @@ public class ShopPlaceholderProvider implements PlaceholderProvider {
     private double goalProgress = 0.0;
     private double goalTotal = 0.0;
     private BukkitTask refreshTask;
+    private ScheduledTask foliaRefreshTask;
 
     private final AzLinkBukkitPlugin plugin;
 
     public ShopPlaceholderProvider(AzLinkBukkitPlugin plugin) {
         this.plugin = plugin;
 
-        this.refreshTask = this.plugin.getServer()
-                .getScheduler()
-                .runTaskTimer(plugin, this::refreshData, 1, 5 * 60 * 20); // Run every 5 minutes
+        if (plugin.isFolia()) {
+            this.foliaRefreshTask = plugin.getServer()
+                    .getGlobalRegionScheduler()
+                    .runAtFixedRate(plugin, task -> this.refreshData(), 1, 5 * 60 * 20);
+        } else {
+            this.refreshTask = plugin.getServer()
+                    .getScheduler()
+                    .runTaskTimer(plugin, this::refreshData, 1, 5 * 60 * 20);
+        }
     }
 
     @Override
@@ -51,6 +59,10 @@ public class ShopPlaceholderProvider implements PlaceholderProvider {
         if (this.refreshTask != null) {
             this.refreshTask.cancel();
             this.refreshTask = null;
+        }
+        if (this.foliaRefreshTask != null) {
+            this.foliaRefreshTask.cancel();
+            this.foliaRefreshTask = null;
         }
     }
 
