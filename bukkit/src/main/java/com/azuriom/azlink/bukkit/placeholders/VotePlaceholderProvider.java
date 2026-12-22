@@ -11,6 +11,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.scheduler.BukkitTask;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -28,15 +29,22 @@ public class VotePlaceholderProvider implements PlaceholderProvider, Runnable, L
     private volatile boolean pendingRefresh = true;
     private volatile Instant lastUpdate = Instant.MIN;
     private BukkitTask refreshTask;
+    private ScheduledTask foliaRefreshTask;
 
     private final AzLinkBukkitPlugin plugin;
 
     public VotePlaceholderProvider(AzLinkBukkitPlugin plugin) {
         this.plugin = plugin;
 
-        this.refreshTask = this.plugin.getServer()
-                .getScheduler()
-                .runTaskTimer(plugin, this, 1, 5 * 20);
+        if (plugin.isFolia()) {
+            this.foliaRefreshTask = plugin.getServer()
+                    .getGlobalRegionScheduler()
+                    .runAtFixedRate(plugin, task -> this.run(), 1, 5 * 20);
+        } else {
+            this.refreshTask = plugin.getServer()
+                    .getScheduler()
+                    .runTaskTimer(plugin, this, 1, 5 * 20);
+        }
 
         this.plugin.getServer().getPluginManager().registerEvents(this, this.plugin);
     }
@@ -79,6 +87,10 @@ public class VotePlaceholderProvider implements PlaceholderProvider, Runnable, L
         if (this.refreshTask != null) {
             this.refreshTask.cancel();
             this.refreshTask = null;
+        }
+        if (this.foliaRefreshTask != null) {
+            this.foliaRefreshTask.cancel();
+            this.foliaRefreshTask = null;
         }
 
         HandlerList.unregisterAll(this);
