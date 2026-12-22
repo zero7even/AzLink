@@ -219,7 +219,7 @@ public final class AzLinkBukkitPlugin extends JavaPlugin implements AzLinkPlatfo
         }
     }
 
-    private boolean isFolia() {
+    public boolean isFolia() {
         return this.scheduler instanceof FoliaSchedulerAdapter;
     }
 }
