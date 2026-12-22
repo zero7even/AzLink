@@ -1,3 +1,7 @@
+plugins {
+    id 'com.gradleup.shadow' version '9.3.1'
+}
+
 repositories {
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     maven { url = 'https://repo.codemc.io/repository/maven-public/' }
@@ -24,3 +28,18 @@ processResources {
         expand 'pluginVersion': version
     }
 }
+
+// Build a Bukkit/Folia-only plugin that embeds AzLink Common.
+// Platform APIs remain compileOnly and are provided by the server/plugins.
+build {
+    dependsOn shadowJar
+}
+
+shadowJar {
+    archiveFileName = "AzLink-Folia-${project.version}.jar"
+
+    manifest {
+        attributes 'Paperweight-Mappings-Namespace': 'mojang'
+    }
+}
+
